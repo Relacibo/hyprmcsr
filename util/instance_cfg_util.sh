@@ -60,7 +60,8 @@ if awk -v nfields="$nfields" \
     in_section=0; print; next
   }
   in_section {
-    # Split at the first '=' without gawk's third match() argument.
+    # Split each line at its first equals sign instead of using the
+    # gawk-specific 3-argument match() function.
     if (index($0, "=") == 0) {
       print; next
     }
