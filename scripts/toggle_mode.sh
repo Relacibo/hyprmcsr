@@ -57,15 +57,20 @@ fi
 
 MONITOR_ID=$(hyprctl clients -j | jq -r --arg addr "$WINDOW_ADDRESS" '.[] | select(.address == $addr) | .monitor')
 
-# Handle fullscreen size
+# Handle fullscreen size. The window covers the FULL monitor and is
+# anchored at the monitor's top-left corner, so layer surfaces like a top
+# bar simply overlay it. Centering in the usable area would instead push
+# the bottom edge off-screen.
 if [ "$TARGET_SIZE" = "fullscreen" ]; then
-  read -r WIDTH HEIGHT SCALE <<< "$(hyprctl monitors -j | jq -r --arg mid "$MONITOR_ID" '.[] | select((.id | tostring) == $mid) | "\(.width) \(.height) \(.scale)"')"
+  read -r WIDTH HEIGHT SCALE MON_X MON_Y <<< "$(hyprctl monitors -j | jq -r --arg mid "$MONITOR_ID" '.[] | select((.id | tostring) == $mid) | "\(.width) \(.height) \(.scale) \(.x) \(.y)"')"
   if [ -z "$WIDTH" ] || [ -z "$HEIGHT" ] || [ -z "$SCALE" ]; then
     echo "[hyprmcsr] Could not determine the size of monitor '$MONITOR_ID'." >&2
     exit 1
   fi
   TARGET_WIDTH=$(awk "BEGIN {printf \"%.0f\", $WIDTH / $SCALE}")
   TARGET_HEIGHT=$(awk "BEGIN {printf \"%.0f\", $HEIGHT / $SCALE}")
+  TARGET_X=$(awk "BEGIN {printf \"%.0f\", $MON_X}")
+  TARGET_Y=$(awk "BEGIN {printf \"%.0f\", $MON_Y}")
 else
   # Split size (e.g. 1920x1080)
   IFS="x" read -r TARGET_WIDTH TARGET_HEIGHT <<< "$TARGET_SIZE"
@@ -97,7 +102,13 @@ echo "$NEXT_MODE" > "$STATE_FILE"
 # Set window size and sensitivity
 hypr_focus_window "$WINDOW_ADDRESS"
 hypr_resize_window "$WINDOW_ADDRESS" "$TARGET_WIDTH" "$TARGET_HEIGHT"
-hypr_center_window "$WINDOW_ADDRESS"
+if [ "$TARGET_SIZE" = "fullscreen" ]; then
+  # Anchor at the monitor's top-left corner instead of centering: the
+  # window covers the full monitor, the bar overlays the top edge.
+  hypr_move_window "$WINDOW_ADDRESS" "$TARGET_X" "$TARGET_Y"
+else
+  hypr_center_window "$WINDOW_ADDRESS"
+fi
 [ "$SET_SENSITIVITY" = "1" ] && hypr_set_sensitivity "$TARGET_SENSITIVITY"
 hypr_focus_window "$WINDOW_ADDRESS"
 LAST_MONITOR_FILE="$STATE_DIR/last_monitor"

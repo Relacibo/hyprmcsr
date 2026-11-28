@@ -116,6 +116,15 @@ hypr_center_window() {
   fi
 }
 
+hypr_move_window() {
+  local address="$1" x="$2" y="$3"
+  if hypr_uses_lua; then
+    hypr_eval "hl.dispatch(hl.dsp.window.move({ x = $x, y = $y, window = \"address:$address\" }))"
+  else
+    hyprctl -q dispatch movewindowpixel "exact $x $y,address:$address"
+  fi
+}
+
 hypr_set_floating() {
   local address="$1"
   if hypr_uses_lua; then
