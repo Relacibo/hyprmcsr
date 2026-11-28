@@ -101,13 +101,12 @@ echo "$NEXT_MODE" > "$STATE_FILE"
 
 # Set window size and sensitivity
 hypr_focus_window "$WINDOW_ADDRESS"
-hypr_resize_window "$WINDOW_ADDRESS" "$TARGET_WIDTH" "$TARGET_HEIGHT"
 if [ "$TARGET_SIZE" = "fullscreen" ]; then
   # Anchor at the monitor's top-left corner instead of centering: the
   # window covers the full monitor, the bar overlays the top edge.
-  hypr_move_window "$WINDOW_ADDRESS" "$TARGET_X" "$TARGET_Y"
+  hypr_resize_and_place "$WINDOW_ADDRESS" "$TARGET_WIDTH" "$TARGET_HEIGHT" fullscreen "$TARGET_X" "$TARGET_Y"
 else
-  hypr_center_window "$WINDOW_ADDRESS"
+  hypr_resize_and_place "$WINDOW_ADDRESS" "$TARGET_WIDTH" "$TARGET_HEIGHT" centered
 fi
 [ "$SET_SENSITIVITY" = "1" ] && hypr_set_sensitivity "$TARGET_SENSITIVITY"
 hypr_focus_window "$WINDOW_ADDRESS"

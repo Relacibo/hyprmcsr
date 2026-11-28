@@ -125,6 +125,29 @@ hypr_move_window() {
   fi
 }
 
+# Resize + reposition in ONE compositor eval so the window does not visibly
+# land in an intermediate position between two dispatches (two separate
+# calls show a flicker: first the resize lands somewhere wrong, then the
+# move corrects it). mode "fullscreen" moves to the monitor's top-left
+# corner (x,y); anything else centers the window like centerwindow.
+hypr_resize_and_place() {
+  local address="$1" width="$2" height="$3" mode="$4" x="${5:-0}" y="${6:-0}"
+  if hypr_uses_lua; then
+    if [ "$mode" = "fullscreen" ]; then
+      hypr_eval "(function() hl.dispatch(hl.dsp.window.resize({ x = $width, y = $height, window = \"address:$address\" })) hl.dispatch(hl.dsp.window.move({ x = $x, y = $y, window = \"address:$address\" })) end)()"
+    else
+      hypr_eval "(function() hl.dispatch(hl.dsp.window.resize({ x = $width, y = $height, window = \"address:$address\" })) hl.dispatch(hl.dsp.window.center({ window = \"address:$address\" })) end)()"
+    fi
+  else
+    hyprctl -q dispatch resizewindowpixel "exact $width $height,address:$address"
+    if [ "$mode" = "fullscreen" ]; then
+      hyprctl -q dispatch movewindowpixel "exact $x $y,address:$address"
+    else
+      hyprctl -q dispatch centerwindow
+    fi
+  fi
+}
+
 hypr_set_floating() {
   local address="$1"
   if hypr_uses_lua; then
