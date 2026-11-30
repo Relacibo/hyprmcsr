@@ -10,14 +10,35 @@
 
 hypr_config_provider() {
   if [ -z "${HYPRMCSR_CONFIG_PROVIDER+x}" ]; then
-    HYPRMCSR_CONFIG_PROVIDER=$(hyprctl systeminfo 2>/dev/null | awk -F': ' '/^configProvider:/{print $2; exit}')
+    # hyprctl systeminfo costs ~170 ms on Hyprland 0.57 and this function is
+    # reached through the $( ) in hypr_uses_lua, whose subshell discards the
+    # env-var cache, so EVERY hypr_* helper paid the price again. Persist the
+    # answer per compositor instance instead (XDG_RUNTIME_DIR is wiped on
+    # logout, a new instance signature gets a fresh file).
+    local cache_file="${XDG_RUNTIME_DIR:-/run/user/$UID}/hyprmcsr/config-provider-${HYPRLAND_INSTANCE_SIGNATURE:-unknown}"
+    if [ -r "$cache_file" ]; then
+      HYPRMCSR_CONFIG_PROVIDER=$(cat "$cache_file")
+    else
+      HYPRMCSR_CONFIG_PROVIDER=$(hyprctl systeminfo 2>/dev/null | awk -F': ' '/^configProvider:/{print $2; exit}')
+      # Only cache a successful detection so a not-yet-ready IPC never
+      # permanently pins this session to the wrong protocol.
+      if [ -n "$HYPRMCSR_CONFIG_PROVIDER" ]; then
+        mkdir -p "${cache_file%/*}" 2>/dev/null
+        printf '%s' "$HYPRMCSR_CONFIG_PROVIDER" > "$cache_file" 2>/dev/null
+      fi
+    fi
     export HYPRMCSR_CONFIG_PROVIDER
   fi
   printf '%s' "$HYPRMCSR_CONFIG_PROVIDER"
 }
 
 hypr_uses_lua() {
-  [ "$(hypr_config_provider)" = "lua" ]
+  # Direct call instead of $( ): the assignment inside hypr_config_provider
+  # then survives in the current shell and subsequent hypr_* helpers skip
+  # the systeminfo round-trip entirely. stdout (the provider value, meant
+  # for $( ) callers) is not needed here.
+  hypr_config_provider >/dev/null
+  [ "$HYPRMCSR_CONFIG_PROVIDER" = "lua" ]
 }
 
 hypr_eval() {

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.6]
+
+### Fixed
+- Hyprland 0.57 latency: the `configProvider` detection cost ~170 ms per call
+  (`hyprctl systeminfo`), and because `hypr_uses_lua()` reached it through a
+  command substitution the env-var cache was discarded every time — every
+  `hypr_*` helper re-paid the price. Mode switches took ~750 ms instead of
+  ~60 ms, cursor centering ~170 ms instead of ~14 ms. The provider is now
+  cached in `XDG_RUNTIME_DIR` per compositor instance and resolved without a
+  subshell.
+
 ## [Unreleased]
 
 ### Added
