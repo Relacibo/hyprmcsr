@@ -1,5 +1,9 @@
 # hyprmcsr
 
+> [!WARNING]
+> **This project is deprecated and no longer maintained.**
+> Development has moved to a Rust reimplementation: **[Igelway/hyprmcsr-gui](https://github.com/Igelway/hyprmcsr-gui)**.
+
 <p align="center">
   <img src="resources/logo4.png" width="537.5" height="264" alt="banner">
 </p>
